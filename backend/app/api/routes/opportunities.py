@@ -8,6 +8,7 @@ from app.models.contact import Contact
 from app.models.audit_log import AuditLog, AuditAction
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
+from app.core.scoring import _STAGE_WEIGHTS, compute_opportunity_score
 from datetime import datetime
 
 
@@ -267,4 +268,54 @@ async def get_pipeline_summary(db: AsyncSession = Depends(get_db)) -> PipelineSu
         total_won_amount=total_won_amount,
         total_lost_count=total_lost_count,
         total_lost_amount=total_lost_amount
+    )
+
+class OpportunityScoreRequest(BaseModel):
+    probability: int = Field(0, ge=0, le=100)
+    model_config = ConfigDict(from_attributes=True)
+
+
+class OpportunityScoreResponse(BaseModel):
+    opportunity_id: int
+    name: str
+    stage: str
+    amount: float
+    probability: int
+    score: float
+    score_breakdown: dict[str, float | int]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+@router.get("/{opportunity_id}/score", response_model=OpportunityScoreResponse)
+async def get_opportunity_score(
+    opportunity_id: int,
+    db: AsyncSession = Depends(get_db),
+) -> OpportunityScoreResponse:
+    result = await db.execute(select(Opportunity).where(Opportunity.id == opportunity_id))
+    opportunity = result.scalar_one_or_none()
+    if not opportunity:
+        raise HTTPException(status_code=404, detail="Opportunity not found")
+
+    from app.core.scoring import compute_opportunity_score
+
+    score = compute_opportunity_score(
+        amount=float(opportunity.amount) if opportunity.amount is not None else 0.0,
+        probability=opportunity.probability,
+        stage=opportunity.stage,
+    )
+
+    breakdown = {
+        "expected_value": round((float(opportunity.amount) if opportunity.amount is not None else 0.0) * opportunity.probability / 100.0, 2),
+        "stage_bonus": _STAGE_WEIGHTS[opportunity.stage] * 1000,
+    }
+
+    return OpportunityScoreResponse(
+        opportunity_id=opportunity.id,
+        name=opportunity.name,
+        stage=opportunity.stage.value,
+        amount=float(opportunity.amount) if opportunity.amount is not None else 0.0,
+        probability=opportunity.probability,
+        score=score,
+        score_breakdown=breakdown,
     )

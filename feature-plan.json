@@ -111,7 +111,7 @@
     {
       "id": "ai-workflow-engine",
       "title": "AI/ML workflow engine for CRM insights",
-      "status": "planned",
+      "status": "in_progress",
       "acceptance": [
         "Deterministic offline scoring algorithm",
         "LLM explanations opt-in with provider adapters",
