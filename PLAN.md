@@ -56,7 +56,7 @@ Tests: `backend/tests/test_auth.py`
 
 ### ai-workflow-engine — AI/ML workflow engine for CRM insights
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - Deterministic offline scoring algorithm
