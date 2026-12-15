@@ -64,6 +64,8 @@ Acceptance:
 - Three complete workflows: lead scoring, churn risk, next-best-action
 - Provider-agnostic configuration
 
+Tests: `backend/tests/test_opportunities.py::test_get_opportunity_score`, `backend/tests/test_opportunities.py::test_get_opportunity_score_nonexistent`
+
 ### frontend-dashboard — React dashboard with CRM workflows
 
 Status: done

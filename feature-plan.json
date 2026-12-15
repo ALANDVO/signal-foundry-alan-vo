@@ -119,7 +119,10 @@
         "Provider-agnostic configuration"
       ],
       "implementation": [],
-      "tests": []
+      "tests": [
+        "backend/tests/test_opportunities.py::test_get_opportunity_score",
+        "backend/tests/test_opportunities.py::test_get_opportunity_score_nonexistent"
+      ]
     },
     {
       "id": "frontend-dashboard",
