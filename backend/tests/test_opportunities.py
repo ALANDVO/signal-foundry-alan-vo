@@ -200,3 +200,60 @@ async def test_pipeline_summary(client: AsyncClient):
     assert stages["closed_lost"]["count"] == 1
     assert stages["closed_lost"]["total_amount"] == 5000
     assert stages["closed_lost"]["weighted_amount"] == 0
+
+@pytest.mark.asyncio
+async def test_get_opportunity_score(client: AsyncClient):
+    """Test the opportunity scoring endpoint returns deterministic scores."""
+    contact_id, account_id = await setup_test_data(client)
+    
+    # Create an opportunity
+    create_resp = await client.post("/opportunities", json={
+        "name": "Test Score Opp",
+        "stage": "proposal",
+        "amount": 25000.0,
+        "probability": 40,
+        "account_id": account_id,
+        "contact_id": contact_id
+    })
+    assert create_resp.status_code == 201
+    opp_id = create_resp.json()["id"]
+    
+    # Get the score
+    response = await client.get(f"/opportunities/{opp_id}/score")
+    assert response.status_code == 200
+    data = response.json()
+    
+    # Verify score structure
+    assert "score" in data
+    assert "score_breakdown" in data
+    assert "opportunity_id" in data
+    assert "name" in data
+    assert "stage" in data
+    assert "amount" in data
+    assert "probability" in data
+    
+    # Verify deterministic calculation
+    # score = (amount * probability / 100) + (stage_weight * 1000)
+    # proposal stage has weight 2, so score = (25000 * 40 / 100) + (2 * 1000) = 10000 + 2000 = 12000
+    expected_score = round(25000.0 * 40 / 100.0 + 2 * 1000, 2)  # 12000.0
+    assert data["score"] == expected_score
+    
+    # Verify breakdown
+    expected_ev = round(25000.0 * 40 / 100.0, 2)  # 10000.0
+    expected_sb = 2 * 1000  # 2000
+    assert data["score_breakdown"]["expected_value"] == expected_ev
+    assert data["score_breakdown"]["stage_bonus"] == expected_sb
+    
+    # Verify other fields
+    assert data["opportunity_id"] == opp_id
+    assert data["name"] == "Test Score Opp"
+    assert data["stage"] == "proposal"
+    assert data["amount"] == 25000.0
+    assert data["probability"] == 40
+
+
+@pytest.mark.asyncio
+async def test_get_opportunity_score_nonexistent(client: AsyncClient):
+    """Test scoring endpoint returns 404 for non-existent opportunity."""
+    response = await client.get("/opportunities/9999/score")
+    assert response.status_code == 404
