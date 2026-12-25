@@ -118,10 +118,11 @@
         "Three complete workflows: lead scoring, churn risk, next-best-action",
         "Provider-agnostic configuration"
       ],
-      "implementation": [],
+      "implementation": [
+        "backend/app/core/llm.py"
+      ],
       "tests": [
-        "backend/tests/test_opportunities.py::test_get_opportunity_score",
-        "backend/tests/test_opportunities.py::test_get_opportunity_score_nonexistent"
+        "backend/tests/test_llm.py"
       ]
     },
     {
